@@ -1,4 +1,4 @@
-package ginteki
+package actions
 
 //sumtype:decl
 type Action interface {

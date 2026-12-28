@@ -1,18 +1,19 @@
 package ginteki
 
 import (
+	"slices"
 	"time"
-)
 
-type Card string
+	"github.com/moroz/ginteki/cards"
+)
 
 type Side struct {
 	Clicks        uint
 	ClicksPerTurn uint
 	Credits       uint
 	HandSize      int
-	Identity      Card
-	Hand          []Card
+	Identity      cards.Card
+	Hand          []cards.Card
 }
 
 type CorpState struct {
@@ -32,13 +33,10 @@ type State struct {
 	StartDate time.Time
 }
 
-type GameState struct {
-	currentState *State
-	history      []State
-}
-
-func (s *GameState) ProcessAction(action Action) (*State, error) {
-	return nil, nil
+func (s State) Clone() State {
+	s.Runner.Hand = slices.Clone(s.Runner.Hand)
+	s.Corp.Hand = slices.Clone(s.Corp.Hand)
+	return s
 }
 
 func NewCorp() CorpState {
@@ -63,5 +61,11 @@ func NewState() *State {
 	return &State{
 		Corp:   NewCorp(),
 		Runner: NewRunner(),
+	}
+}
+
+func NewGame() *GameState {
+	return &GameState{
+		currentState: NewState(),
 	}
 }

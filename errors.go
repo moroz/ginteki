@@ -1,0 +1,18 @@
+package ginteki
+
+import (
+	"errors"
+	"fmt"
+)
+
+type ClicksError struct {
+	Needed, Have uint
+}
+
+func (e *ClicksError) Error() string {
+	return fmt.Sprintf("ginteki: need %d clicks, have %d", e.Needed, e.Have)
+}
+
+var (
+	ErrInvalidAction = errors.New("ginteki: invalid action")
+)
