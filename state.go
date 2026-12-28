@@ -11,6 +11,7 @@ type Side struct {
 	ClicksPerTurn uint
 	Credits       uint
 	HandSize      int
+	Identity      Card
 	Hand          []Card
 }
 
@@ -29,6 +30,15 @@ type State struct {
 	Runner    RunnerState
 	Turn      uint
 	StartDate time.Time
+}
+
+type GameState struct {
+	currentState *State
+	history      []State
+}
+
+func (s *GameState) ProcessAction(action Action) (*State, error) {
+	return nil, nil
 }
 
 func NewCorp() CorpState {
