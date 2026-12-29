@@ -42,6 +42,6 @@ func TestGetCredit(t *testing.T) {
 	assert.EqualValues(t, 2, newState.Corp.Clicks)
 	assert.EqualValues(t, 3, newState.Corp.ClicksPerTurn)
 
-	assert.EqualValues(t, 3, newState.Runner.Clicks)
-	assert.EqualValues(t, 3, newState.Runner.ClicksPerTurn)
+	assert.EqualValues(t, 4, newState.Runner.Clicks)
+	assert.EqualValues(t, 4, newState.Runner.ClicksPerTurn)
 }

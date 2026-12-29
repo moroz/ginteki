@@ -33,6 +33,11 @@ type State struct {
 	StartDate time.Time
 }
 
+type Actor interface {
+	Clicks() uint
+	Credits() uint
+}
+
 func (s State) Clone() State {
 	s.Runner.Hand = slices.Clone(s.Runner.Hand)
 	s.Corp.Hand = slices.Clone(s.Corp.Hand)
