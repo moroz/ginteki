@@ -1,17 +1,26 @@
 package ginteki_test
 
 import (
+	"math/rand/v2"
 	"testing"
 
 	"github.com/moroz/ginteki"
 	"github.com/moroz/ginteki/actions"
+	"github.com/moroz/ginteki/cards"
+	"github.com/moroz/ginteki/internal/deck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestNewGame(t *testing.T) {
-	state := ginteki.NewState()
+	game := ginteki.NewGame(ginteki.NewGameOptions{
+		CorpOptions:   ginteki.NewCorpStateParams{},
+		RunnerOptions: ginteki.NewRunnerStateParams{},
+	})
+
+	state := game.CurrentState()
 	assert.NotNil(t, state)
+	assert.NotEqual(t, rand.PCG{}, state.RNG)
 
 	assert.EqualValues(t, 5, state.Corp.Credits)
 	assert.EqualValues(t, 5, state.Runner.Credits)
@@ -26,22 +35,70 @@ func TestNewGame(t *testing.T) {
 }
 
 func TestGetCredit(t *testing.T) {
-	state := ginteki.NewGame()
-	assert.NotNil(t, state)
+	game := ginteki.NewGame(ginteki.NewGameOptions{})
+	assert.NotNil(t, game)
 
-	newState, err := state.ProcessAction(actions.GetCredit{
+	state, err := game.ProcessAction(actions.GetCredit{
 		Side: actions.ActionSideCorp,
 	})
 
 	require.NoError(t, err)
-	require.NotNil(t, newState)
+	require.NotNil(t, state)
 
-	assert.EqualValues(t, 6, newState.Corp.Credits)
-	assert.EqualValues(t, 5, newState.Runner.Credits)
+	assert.EqualValues(t, 6, state.Corp.Credits)
+	assert.EqualValues(t, 5, state.Runner.Credits)
 
-	assert.EqualValues(t, 2, newState.Corp.Clicks)
-	assert.EqualValues(t, 3, newState.Corp.ClicksPerTurn)
+	assert.EqualValues(t, 2, state.Corp.Clicks)
+	assert.EqualValues(t, 3, state.Corp.ClicksPerTurn)
 
-	assert.EqualValues(t, 4, newState.Runner.Clicks)
-	assert.EqualValues(t, 4, newState.Runner.ClicksPerTurn)
+	assert.EqualValues(t, 4, state.Runner.Clicks)
+	assert.EqualValues(t, 4, state.Runner.ClicksPerTurn)
+}
+
+func TestDrawCard(t *testing.T) {
+	game := ginteki.NewGame(ginteki.NewGameOptions{
+		CorpOptions: ginteki.NewCorpStateParams{
+			Deck: deck.Deck[cards.Card]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"},
+		},
+		RunnerOptions: ginteki.NewRunnerStateParams{
+			Deck: deck.Deck[cards.Card]{"K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"},
+		},
+		RNG: *rand.NewPCG(42, 43),
+	})
+
+	before := game.CurrentState()
+	assert.EqualValues(t, 3, before.Corp.Clicks)
+	assert.EqualValues(t, 4, before.Runner.Clicks)
+
+	t.Run("corp draws", func(t *testing.T) {
+		s, err := game.CloneGame().ProcessAction(actions.DrawCard{Side: actions.ActionSideCorp})
+		require.NoError(t, err)
+		require.NotEqual(t, before, s)
+
+		assert.EqualValues(t, 2, s.Corp.Clicks)
+		assert.EqualValues(t, 4, s.Runner.Clicks)
+
+		assert.EqualValues(t, []cards.Card{"J"}, s.Corp.Hand.Slice())
+		assert.Len(t, s.Corp.Deck.Slice(), 9)
+
+		assert.Empty(t, s.Runner.Hand)
+		assert.Len(t, s.Runner.Deck.Slice(), 10)
+	})
+
+	t.Run("runner draws", func(t *testing.T) {
+		before := game.CurrentState()
+
+		s, err := game.CloneGame().ProcessAction(actions.DrawCard{Side: actions.ActionSideRunner})
+		require.NoError(t, err)
+		require.NotEqual(t, before, s)
+
+		assert.EqualValues(t, 3, s.Corp.Clicks)
+		assert.EqualValues(t, 3, s.Runner.Clicks)
+
+		assert.EqualValues(t, []cards.Card{"T"}, s.Runner.Hand.Slice())
+		assert.Len(t, s.Runner.Deck.Slice(), 9)
+
+		assert.Empty(t, s.Corp.Hand)
+		assert.Len(t, s.Corp.Deck.Slice(), 10)
+	})
 }

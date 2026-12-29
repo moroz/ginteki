@@ -1,0 +1,38 @@
+package deck
+
+import (
+	"math/rand/v2"
+	"slices"
+)
+
+type Deck[T any] []T
+
+func (d *Deck[T]) Clone() Deck[T] {
+	return slices.Clone(*d)
+}
+
+func (d *Deck[T]) Push(item T) {
+	*d = append(*d, item)
+}
+
+func (d *Deck[T]) Slice() []T {
+	return *d
+}
+
+func (d *Deck[T]) Pop() (T, bool) {
+	var item T
+
+	if len(*d) == 0 {
+		return item, false
+	}
+	item = (*d)[len(*d)-1]
+	*d = (*d)[:len(*d)-1]
+	return item, true
+}
+
+func (d *Deck[T]) Shuffle(rng rand.Source) {
+	slice := *d
+	rand.New(rng).Shuffle(len(slice), func(i, j int) {
+		slice[i], slice[j] = slice[j], slice[i]
+	})
+}

@@ -16,4 +16,5 @@ func (e ClicksError) Error() string {
 var (
 	ErrInvalidAction = errors.New("ginteki: invalid action")
 	ErrInvalidSide   = errors.New("ginteki: unrecognized actor")
+	ErrNoCardsInDeck = errors.New("ginteki: no cards left in deck")
 )
