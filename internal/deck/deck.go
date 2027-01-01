@@ -1,6 +1,7 @@
 package deck
 
 import (
+	"iter"
 	"math/rand/v2"
 	"slices"
 )
@@ -19,6 +20,11 @@ func (d *Deck[T]) Slice() []T {
 	return *d
 }
 
+// All converts `Deck[T]` into an `iter.Seq[T]` so it can be used with
+func (d *Deck[T]) All() iter.Seq[T] {
+	return slices.Values(*d)
+}
+
 func (d *Deck[T]) Pop() (T, bool) {
 	var item T
 
@@ -31,8 +37,7 @@ func (d *Deck[T]) Pop() (T, bool) {
 }
 
 func (d *Deck[T]) Shuffle(rng rand.Source) {
-	slice := *d
-	rand.New(rng).Shuffle(len(slice), func(i, j int) {
-		slice[i], slice[j] = slice[j], slice[i]
+	rand.New(rng).Shuffle(len(*d), func(i, j int) {
+		(*d)[i], (*d)[j] = (*d)[j], (*d)[i]
 	})
 }

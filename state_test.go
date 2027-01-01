@@ -101,4 +101,26 @@ func TestDrawCard(t *testing.T) {
 		assert.Empty(t, s.Corp.Hand)
 		assert.Len(t, s.Corp.Deck.Slice(), 10)
 	})
+
+	t.Run("corp draws from an empty deck", func(t *testing.T) {
+		before := game.CurrentState()
+
+		// swap hand with deck so that the deck is empty and all cards are in hand
+		before.Corp.Deck, before.Corp.Hand = before.Corp.Hand, before.Corp.Deck
+
+		game := ginteki.NewTestGameState(before)
+		_, err := game.ProcessAction(actions.DrawCard{Side: actions.ActionSideCorp})
+		assert.ErrorIs(t, err, ginteki.ErrNoCardsInDeck)
+		assert.Equal(t, before, game.CurrentState())
+	})
+
+	t.Run("runner draws from an empty deck", func(t *testing.T) {
+		before := game.CurrentState()
+		before.Runner.Deck, before.Runner.Hand = before.Runner.Hand, before.Runner.Deck
+
+		game := ginteki.NewTestGameState(before)
+		_, err := game.ProcessAction(actions.DrawCard{Side: actions.ActionSideRunner})
+		assert.ErrorIs(t, err, ginteki.ErrNoCardsInDeck)
+		assert.Equal(t, before, game.CurrentState())
+	})
 }
