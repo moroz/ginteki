@@ -5,24 +5,23 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/moroz/ginteki/cards"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestDeck_Clone(t *testing.T) {
-	initialDeck := Deck[cards.Card]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
+	initialDeck := Deck[string]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 	cloned := initialDeck.Clone()
 	assert.Equal(t, initialDeck, cloned)
 
 	// Test that the cloned slice isn't backed by the same array:
-	assert.NotSame(t, &initialDeck[0], &initialDeck[1])
+	assert.NotSame(t, &initialDeck[0], &cloned[0])
 
 	cloned[3] = "changed"
 	assert.NotEqual(t, "changed", initialDeck[3])
 }
 
 func TestDeck_Push(t *testing.T) {
-	deck := Deck[cards.Card]{"A", "B", "C"}
+	deck := Deck[string]{"A", "B", "C"}
 	deck.Push("D")
 
 	assert.Len(t, deck, 4)
@@ -31,7 +30,7 @@ func TestDeck_Push(t *testing.T) {
 
 func TestDeck_Pop(t *testing.T) {
 	t.Run("when the slice is non-empty", func(t *testing.T) {
-		deck := Deck[cards.Card]{"A", "B", "C"}
+		deck := Deck[string]{"A", "B", "C"}
 		actual, ok := deck.Pop()
 		assert.True(t, ok)
 		assert.EqualValues(t, "C", actual)
@@ -39,7 +38,7 @@ func TestDeck_Pop(t *testing.T) {
 	})
 
 	t.Run("when the slice has one element only", func(t *testing.T) {
-		deck := Deck[cards.Card]{"A"}
+		deck := Deck[string]{"A"}
 		actual, ok := deck.Pop()
 		assert.True(t, ok)
 		assert.EqualValues(t, "A", actual)
@@ -47,7 +46,7 @@ func TestDeck_Pop(t *testing.T) {
 	})
 
 	t.Run("when the slice is empty", func(t *testing.T) {
-		deck := Deck[cards.Card]{}
+		deck := Deck[string]{}
 		assert.Empty(t, deck)
 		actual, ok := deck.Pop()
 		assert.False(t, ok)
@@ -58,7 +57,7 @@ func TestDeck_Pop(t *testing.T) {
 
 func TestDeck_Shuffle(t *testing.T) {
 	initialRng := *rand.NewPCG(42, 43)
-	initialDeck := Deck[cards.Card]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
+	initialDeck := Deck[string]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 	t.Run("copy of deck is equal to the original", func(t *testing.T) {
 		deck := initialDeck.Clone()
@@ -84,14 +83,14 @@ func TestDeck_Shuffle(t *testing.T) {
 	})
 
 	t.Run("shuffling an empty deck", func(t *testing.T) {
-		deck := Deck[cards.Card]{}
+		deck := Deck[string]{}
 		rng := initialRng
 		deck.Shuffle(&rng)
 		assert.Empty(t, deck)
 	})
 
 	t.Run("shuffling a deck with one card only", func(t *testing.T) {
-		initialDeck := Deck[cards.Card]{"A"}
+		initialDeck := Deck[string]{"A"}
 		deck := initialDeck.Clone()
 		rng := initialRng
 
