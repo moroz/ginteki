@@ -36,6 +36,20 @@ func (d *Deck[T]) Pop() (T, bool) {
 	return item, true
 }
 
+func (d *Deck[T]) PopN(n uint) ([]T, bool) {
+	var result []T
+
+	for range n {
+		item, ok := d.Pop()
+		if !ok {
+			return result, false
+		}
+		result = append(result, item)
+	}
+
+	return result, true
+}
+
 func (d *Deck[T]) Shuffle(rng rand.Source) {
 	rand.New(rng).Shuffle(len(*d), func(i, j int) {
 		(*d)[i], (*d)[j] = (*d)[j], (*d)[i]

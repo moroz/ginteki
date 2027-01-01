@@ -12,11 +12,30 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func GameFixture(overrides ...func(options *ginteki.NewGameOptions) error) (*ginteki.GameState, error) {
+	params := ginteki.NewGameOptions{
+		CorpOptions: ginteki.NewCorpStateParams{
+			Identity: cards.DefinitionID(1),
+		},
+		RunnerOptions: ginteki.NewRunnerStateParams{
+			Identity: cards.DefinitionID(2),
+		},
+		RNG: *rand.NewPCG(42, 43),
+	}
+
+	for _, action := range overrides {
+		if err := action(&params); err != nil {
+			return nil, err
+		}
+	}
+
+	return ginteki.NewGame(params)
+}
+
 func TestNewGame(t *testing.T) {
-	game := ginteki.NewGame(ginteki.NewGameOptions{
-		CorpOptions:   ginteki.NewCorpStateParams{},
-		RunnerOptions: ginteki.NewRunnerStateParams{},
-	})
+	game, err := GameFixture()
+	require.NoError(t, err)
+	require.NotNil(t, game)
 
 	state := game.CurrentState()
 	assert.NotNil(t, state)
@@ -35,8 +54,9 @@ func TestNewGame(t *testing.T) {
 }
 
 func TestGetCredit(t *testing.T) {
-	game := ginteki.NewGame(ginteki.NewGameOptions{})
-	assert.NotNil(t, game)
+	game, err := GameFixture()
+	require.NoError(t, err)
+	require.NotNil(t, game)
 
 	state, err := game.ProcessAction(actions.GetCredit{
 		Side: actions.ActionSideCorp,
@@ -56,21 +76,22 @@ func TestGetCredit(t *testing.T) {
 }
 
 func TestDrawCard(t *testing.T) {
-	game := ginteki.NewGame(ginteki.NewGameOptions{
-		CorpOptions: ginteki.NewCorpStateParams{
-			Deck: deck.Deck[cards.Card]{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"},
-		},
-		RunnerOptions: ginteki.NewRunnerStateParams{
-			Deck: deck.Deck[cards.Card]{"K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"},
-		},
-		RNG: *rand.NewPCG(42, 43),
+	game, err := GameFixture(func(o *ginteki.NewGameOptions) error {
+		o.CorpOptions.Deck = deck.Deck[cards.DefinitionID]{3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+		o.RunnerOptions.Deck = deck.Deck[cards.DefinitionID]{13, 14, 15, 16, 17, 18, 19, 20, 21, 22}
+		return nil
 	})
+	require.NoError(t, err)
+	require.NotNil(t, game)
 
 	before := game.CurrentState()
 	assert.EqualValues(t, 3, before.Corp.Clicks)
 	assert.EqualValues(t, 4, before.Runner.Clicks)
 
 	t.Run("corp draws", func(t *testing.T) {
+		require.NotEmpty(t, before.Corp.Deck)
+		expectedCard := before.Corp.Deck[len(before.Corp.Deck)-1]
+
 		s, err := game.CloneGame().ProcessAction(actions.DrawCard{Side: actions.ActionSideCorp})
 		require.NoError(t, err)
 		require.NotEqual(t, before, s)
@@ -78,7 +99,7 @@ func TestDrawCard(t *testing.T) {
 		assert.EqualValues(t, 2, s.Corp.Clicks)
 		assert.EqualValues(t, 4, s.Runner.Clicks)
 
-		assert.EqualValues(t, []cards.Card{"J"}, s.Corp.Hand.Slice())
+		assert.EqualValues(t, []cards.CardID{expectedCard}, s.Corp.Hand.Slice())
 		assert.Len(t, s.Corp.Deck.Slice(), 9)
 
 		assert.Empty(t, s.Runner.Hand)
@@ -86,7 +107,8 @@ func TestDrawCard(t *testing.T) {
 	})
 
 	t.Run("runner draws", func(t *testing.T) {
-		before := game.CurrentState()
+		require.NotEmpty(t, before.Runner.Deck)
+		expectedCard := before.Runner.Deck[len(before.Runner.Deck)-1]
 
 		s, err := game.CloneGame().ProcessAction(actions.DrawCard{Side: actions.ActionSideRunner})
 		require.NoError(t, err)
@@ -95,7 +117,7 @@ func TestDrawCard(t *testing.T) {
 		assert.EqualValues(t, 3, s.Corp.Clicks)
 		assert.EqualValues(t, 3, s.Runner.Clicks)
 
-		assert.EqualValues(t, []cards.Card{"T"}, s.Runner.Hand.Slice())
+		assert.EqualValues(t, []cards.CardID{expectedCard}, s.Runner.Hand.Slice())
 		assert.Len(t, s.Runner.Deck.Slice(), 9)
 
 		assert.Empty(t, s.Corp.Hand)
