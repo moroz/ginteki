@@ -37,7 +37,7 @@ func (d *Deck[T]) Pop() (T, bool) {
 }
 
 func (d *Deck[T]) PopN(n uint) ([]T, bool) {
-	var result []T
+	result := make([]T, 0, min(n, uint(len(*d))))
 
 	for range n {
 		item, ok := d.Pop()

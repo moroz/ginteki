@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/moroz/ginteki/actions"
 	"github.com/moroz/ginteki/cards"
 	"github.com/moroz/ginteki/internal/deck"
 )
@@ -54,21 +55,23 @@ type State struct {
 }
 
 // Clone returns a new copy of the `State`, which can be safely modified.
-// TODO: Rewrite with a pointer receiver
-func (s State) Clone() State {
-	s.Runner.Deck = s.Runner.Deck.Clone()
-	s.Runner.Discarded = s.Runner.Discarded.Clone()
-	s.Runner.Hand = s.Runner.Hand.Clone()
+func (s *State) Clone() State {
+	cloned := *s
 
-	s.Corp.Deck = s.Corp.Deck.Clone()
-	s.Corp.Discarded = s.Corp.Discarded.Clone()
-	s.Corp.Hand = s.Corp.Hand.Clone()
+	cloned.Runner.Deck = s.Runner.Deck.Clone()
+	cloned.Runner.Discarded = s.Runner.Discarded.Clone()
+	cloned.Runner.Hand = s.Runner.Hand.Clone()
 
-	s.Cards = slices.Clone(s.Cards)
+	cloned.Corp.Deck = s.Corp.Deck.Clone()
+	cloned.Corp.Discarded = s.Corp.Discarded.Clone()
+	cloned.Corp.Hand = s.Corp.Hand.Clone()
 
-	return s
+	cloned.Cards = slices.Clone(s.Cards)
+
+	return cloned
 }
 
+// newCorp registers the Corporation's identity and deck cards, shuffles the deck, and initializes the corporations state with defaults.
 func (s *State) newCorp(opts NewCorpStateParams) (CorpState, error) {
 	corpID, err := s.registerCard(opts.Identity)
 	if err != nil {
@@ -80,10 +83,12 @@ func (s *State) newCorp(opts NewCorpStateParams) (CorpState, error) {
 		return CorpState{}, err
 	}
 
+	corpDeck.Shuffle(&s.RNG)
+
 	return CorpState{
 		Identity:      corpID,
 		Deck:          corpDeck,
-		Clicks:        3,
+		Clicks:        0,
 		ClicksPerTurn: 3,
 		Credits:       5,
 		HandSize:      5,
@@ -101,10 +106,12 @@ func (s *State) newRunner(opts NewRunnerStateParams) (RunnerState, error) {
 		return RunnerState{}, err
 	}
 
+	runnerDeck.Shuffle(&s.RNG)
+
 	return RunnerState{
 		Identity:      runnerID,
 		Deck:          runnerDeck,
-		Clicks:        4,
+		Clicks:        0,
 		ClicksPerTurn: 4,
 		Credits:       5,
 		HandSize:      5,
@@ -149,6 +156,10 @@ func NewGame(opts NewGameOptions) (*GameState, error) {
 	}
 	state.Runner = runner
 
+	if err := state.dealHands(); err != nil {
+		return nil, err
+	}
+
 	return &GameState{
 		currentState: state,
 	}, nil
@@ -179,23 +190,31 @@ func (s *State) registerDeck(d deck.Deck[cards.DefinitionID]) (deck.Deck[cards.C
 	return result, nil
 }
 
-func buildCardMappings(corpDeck, runnerDeck deck.Deck[cards.DefinitionID]) (cardsMapping []cards.Card, corpDeckAsIDs []cards.CardID, runnerDeckAsIDs []cards.CardID) {
-	result := make([]cards.Card, len(corpDeck)+len(runnerDeck)+1)
-	corpDeckAsIDs = make([]cards.CardID, len(corpDeck))
-	runnerDeckAsIDs = make([]cards.CardID, len(runnerDeck))
-
-	for i, card := range corpDeck {
-		result[i+1] = cards.Card{DefinitionID: card}
-		corpDeckAsIDs[i] = cards.CardID(i + 1)
+func (s *State) dealHands() error {
+	deckSizes := []struct {
+		side   actions.ActionSide
+		length int
+	}{
+		{actions.ActionSideCorp, len(s.Corp.Deck)},
+		{actions.ActionSideRunner, len(s.Runner.Deck)},
 	}
 
-	runnerOffset := len(corpDeck) + 1
-	for i, card := range runnerDeck {
-		result[i+runnerOffset] = cards.Card{DefinitionID: card}
-		runnerDeckAsIDs[i] = cards.CardID(i + runnerOffset)
+	for _, size := range deckSizes {
+		if size.length < OpeningHandSize {
+			return InsufficientCardsError{
+				Needed: OpeningHandSize,
+				Have:   uint(size.length),
+				Side:   size.side,
+			}
+		}
 	}
 
-	return result, corpDeckAsIDs, runnerDeckAsIDs
+	corpHand, _ := s.Corp.Deck.PopN(OpeningHandSize)
+	runnerHand, _ := s.Runner.Deck.PopN(OpeningHandSize)
+
+	s.Corp.Hand = corpHand
+	s.Runner.Hand = runnerHand
+	return nil
 }
 
 func (s *GameState) CloneGame() *GameState {

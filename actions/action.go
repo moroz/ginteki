@@ -1,5 +1,7 @@
 package actions
 
+import "fmt"
+
 //sumtype:decl
 type Action interface {
 	isAction()
@@ -12,6 +14,17 @@ const (
 	ActionSideCorp ActionSide = iota + 1
 	ActionSideRunner
 )
+
+func (s ActionSide) String() string {
+	switch s {
+	case ActionSideCorp:
+		return "corp"
+	case ActionSideRunner:
+		return "runner"
+	default:
+		panic(fmt.Sprintf("invalid value for enum ActionSide: %d", s))
+	}
+}
 
 type BaseAction struct {
 	Side ActionSide

@@ -3,6 +3,8 @@ package ginteki
 import (
 	"errors"
 	"fmt"
+
+	"github.com/moroz/ginteki/actions"
 )
 
 type ClicksError struct {
@@ -11,6 +13,15 @@ type ClicksError struct {
 
 func (e ClicksError) Error() string {
 	return fmt.Sprintf("ginteki: need %d clicks, have %d", e.Needed, e.Have)
+}
+
+type InsufficientCardsError struct {
+	Needed, Have uint
+	Side         actions.ActionSide
+}
+
+func (e InsufficientCardsError) Error() string {
+	return fmt.Sprintf("ginteki: %s need %d cards, have %d", e.Side, e.Needed, e.Have)
 }
 
 var (
